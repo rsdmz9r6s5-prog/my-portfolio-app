@@ -1,0 +1,27 @@
+name: Market snapshots
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '7 3,7,13,23 * * 1-5'
+permissions:
+  contents: write
+concurrency:
+  group: market-snapshots
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install yfinance
+      - run: python scripts/quotes.py
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add quotes.json
+          git diff --cached --quiet || git commit -m "Refresh public market snapshot"
+          git push
